@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: meal_app_db
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: meal_app
+      POSTGRES_USER: meal_user
+      POSTGRES_PASSWORD: meal_password
+    volumes:
+      - meal_app_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meal_user -d meal_app"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  meal_app_postgres_data:

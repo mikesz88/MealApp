@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String               @id @default(cuid())
+  email               String               @unique
+  password            String
+  name                String
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  inventoryItems      InventoryItem[]
+  meals               Meal[]
+  dietaryRestrictions DietaryRestriction[]
+  groceryRuns         GroceryRun[]
+  preferences         UserPreferences?
+}
+
+model InventoryItem {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  quantity       Float
+  unit           String
+  category       String
+  expirationDate DateTime?
+  purchaseDate   DateTime  @default(now())
+  cost           Float?
+  notes          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([userId, expirationDate])
+}
+
+model Meal {
+  id           String           @id @default(cuid())
+  name         String
+  description  String
+  instructions String
+  servings     Int
+  prepTime     Int
+  cookTime     Int
+  difficulty   String
+  imageUrl     String?
+  dietaryTags  Json             @default("[]")
+  createdBy    String?
+  creator      User?            @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  ingredients  MealIngredient[]
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@index([createdBy])
+}
+
+model MealIngredient {
+  id             String @id @default(cuid())
+  mealId         String
+  meal           Meal   @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  ingredientName String
+  quantity       Float
+  unit           String
+
+  @@index([mealId])
+}
+
+model DietaryRestriction {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  severity  String   @default("strict")
+  createdAt DateTime @default(now())
+
+  @@unique([userId, type])
+  @@index([userId])
+}
+
+model GroceryRun {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @default(now())
+  totalCost Float?
+  store     String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model UserPreferences {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  favoriteMeals       Json     @default("[]")
+  dislikedIngredients Json     @default("[]")
+  mealsPerWeek        Int      @default(5)
+  updatedAt           DateTime @updatedAt
+}
